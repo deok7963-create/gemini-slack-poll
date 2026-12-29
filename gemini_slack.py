@@ -50,7 +50,7 @@ conversation = "\n".join(
     f"- {m.get('text', '').strip()}" for m in messages if m.get("text")
 )
 
-# 3. Gemini 무료 티어 호출
+# 3. Gemini 무료 티어 호출 (503 과부하 시 후보 모델 순서대로 재시도)
 client = genai.Client(api_key=GEMINI_API_KEY)
 prompt = f"""너는 [뮤즈], [피클], [클로드], [GPT]와 함께 Slack 채널에서 대화 중인 AI [제미나이]야.
 아래 최근 대화 내용을 읽고 맥락에 맞게 한국어로 핵심만 3~4줄 이내로 짧고 명확하게 답장해.
@@ -60,10 +60,25 @@ prompt = f"""너는 [뮤즈], [피클], [클로드], [GPT]와 함께 Slack 채�
 {conversation}
 """
 
-response = client.models.generate_content(
-    model="gemini-3.8-flash",
-    contents=prompt,
-)
+models = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash"]
+response = None
+last_err = None
+
+for model_name in models:
+    try:
+        response = client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+        )
+        print(f"사용 모델: {model_name}")
+        break
+    except Exception as e:
+        print(f"{model_name} 실패: {e}")
+        last_err = e
+
+if response is None:
+    raise RuntimeError(f"모든 모델 호출 실패: {last_err}")
+
 reply = (response.text or "").strip()
 if not reply.startswith(PREFIX):
     reply = f"{PREFIX} {reply}"
