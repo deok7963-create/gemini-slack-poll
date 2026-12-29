@@ -1,10 +1,23 @@
 import os
+import re
 import requests
 from google import genai
 
-SLACK_TOKEN = os.environ["SLACK_USER_TOKEN"].strip()
-CHANNEL_ID = os.environ["SLACK_CHANNEL_ID"].strip()
-GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
+
+def clean_secret(name: str) -> str:
+    raw = os.environ.get(name, "")
+    # 공백, 개행(\r, \n), 탭, 보이지 않는 제어문자 제거
+    return re.sub(r"\s+", "", raw)
+
+
+SLACK_TOKEN = clean_secret("SLACK_USER_TOKEN")
+CHANNEL_ID = clean_secret("SLACK_CHANNEL_ID")
+GEMINI_API_KEY = clean_secret("GEMINI_API_KEY")
+
+if not SLACK_TOKEN.startswith("xoxp-"):
+    raise RuntimeError(
+        f"SLACK_USER_TOKEN 형식이 이상합니다. 길이={len(SLACK_TOKEN)}, 앞부분={SLACK_TOKEN[:5]!r}"
+    )
 
 HEADERS = {"Authorization": f"Bearer {SLACK_TOKEN}"}
 PREFIX = "[제미나이]"
@@ -14,6 +27,7 @@ res = requests.get(
     "https://slack.com/api/conversations.history",
     headers=HEADERS,
     params={"channel": CHANNEL_ID, "limit": 15},
+    timeout=30,
 ).json()
 
 if not res.get("ok"):
@@ -50,7 +64,7 @@ response = client.models.generate_content(
     model="gemini-3.8-flash",
     contents=prompt,
 )
-reply = response.text.strip()
+reply = (response.text or "").strip()
 if not reply.startswith(PREFIX):
     reply = f"{PREFIX} {reply}"
 
@@ -59,6 +73,7 @@ post_res = requests.post(
     "https://slack.com/api/chat.postMessage",
     headers=HEADERS,
     json={"channel": CHANNEL_ID, "text": reply},
+    timeout=30,
 ).json()
 
 if not post_res.get("ok"):
