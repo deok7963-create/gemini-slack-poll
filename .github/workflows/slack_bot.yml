@@ -1,0 +1,22 @@
+name: Gemini Slack 10min Poll
+
+on:
+  schedule:
+    - cron: "*/10 * * * *" # 10분마다 자동 실행
+  workflow_dispatch:       # 수동 테스트 버튼
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests google-genai
+      - name: Run Gemini Slack script
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SLACK_USER_TOKEN: ${{ secrets.SLACK_USER_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+        run: python gemini_slack.py
