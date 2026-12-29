@@ -2,9 +2,9 @@ import os
 import requests
 from google import genai
 
-SLACK_TOKEN = os.environ["SLACK_USER_TOKEN"]
-CHANNEL_ID = os.environ["SLACK_CHANNEL_ID"]
-GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
+SLACK_TOKEN = os.environ["SLACK_USER_TOKEN"].strip()
+CHANNEL_ID = os.environ["SLACK_CHANNEL_ID"].strip()
+GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
 
 HEADERS = {"Authorization": f"Bearer {SLACK_TOKEN}"}
 PREFIX = "[제미나이]"
